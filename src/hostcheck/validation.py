@@ -5,16 +5,16 @@ import platform as platform_module
 import shutil
 import subprocess
 import tempfile
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+import yaml
+from dotenv import load_dotenv
+
 GIB = 1024**3
-MIN_CPUS = 16
-MIN_MEMORY_BYTES = 32 * GIB
-MIN_DISK_BYTES = 500 * GIB
-DEFAULT_TOOLS = ("docker", "git", "curl", "python3", "make", "tar", "gzip")
-DEFAULT_STORAGE_NAMES = ("runner-state", "aosp-source", "downloads", "output", "logs")
+DEFAULT_STORAGE_PATH = Path("/tmp/github-ci-experiment")
+CONTRACT_FILE = "host-contract.yaml"
 
 
 class HostProbe(Protocol):
@@ -28,22 +28,49 @@ class HostProbe(Protocol):
 
 
 @dataclass(frozen=True)
-class HostCheckConfig:
-    min_cpus: int = MIN_CPUS
-    min_memory_bytes: int = MIN_MEMORY_BYTES
-    min_disk_bytes: int = MIN_DISK_BYTES
-    required_tools: tuple[str, ...] = DEFAULT_TOOLS
-    storage_paths: dict[str, Path] = field(default_factory=dict)
+class HostContract:
+    system: str
+    distribution: str
+    versions: tuple[str, ...]
+    architectures: tuple[str, ...]
+    min_cpus: int
+    min_memory_bytes: int
+    min_disk_bytes: int
+    required_tools: tuple[str, ...]
 
-    def __post_init__(self):
-        if (
-            self.min_cpus < MIN_CPUS
-            or self.min_memory_bytes < MIN_MEMORY_BYTES
-            or self.min_disk_bytes < MIN_DISK_BYTES
-        ):
-            raise ValueError(
-                "configured thresholds cannot be lower than the supported host minimums"
-            )
+    @classmethod
+    def load(cls, path: Path | None = None) -> HostContract:
+        source = path or Path(__file__).with_name(CONTRACT_FILE)
+        with source.open() as stream:
+            raw = yaml.safe_load(stream)
+        platform = raw["platform"]
+        resources = raw["resources"]
+        return cls(
+            system=platform["system"],
+            distribution=platform["distribution"],
+            versions=tuple(platform["versions"]),
+            architectures=tuple(platform["architectures"]),
+            min_cpus=resources["min_cpus"],
+            min_memory_bytes=resources["min_memory_gib"] * GIB,
+            min_disk_bytes=resources["min_disk_gib"] * GIB,
+            required_tools=tuple(raw["required_tools"]),
+        )
+
+
+@dataclass(frozen=True)
+class HostCheckConfig:
+    storage_path: Path
+    contract: HostContract
+
+    @classmethod
+    def from_environment(cls, contract: HostContract | None = None) -> HostCheckConfig:
+        load_dotenv(override=False)
+        return cls(
+            storage_path=Path(
+                os.environ.get("HOSTCHECK_STORAGE_PATH", str(DEFAULT_STORAGE_PATH))
+            ).expanduser(),
+            contract=contract or HostContract.load(),
+        )
 
 
 @dataclass(frozen=True)
@@ -88,11 +115,7 @@ class SystemHostProbe:
     def docker_ready(self) -> bool:
         try:
             result = subprocess.run(
-                ["docker", "info"],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                check=False,
+                ["docker", "info"], capture_output=True, text=True, timeout=15, check=False
             )
         except (OSError, subprocess.TimeoutExpired):
             return False
@@ -127,13 +150,14 @@ class SystemHostProbe:
 
 
 def validate(config: HostCheckConfig, probe: HostProbe) -> HostCheckReport:
+    contract = config.contract
     checks: list[tuple[str, bool, str]] = []
     system, distribution, version, machine = probe.platform()
     platform_ok = (
-        system == "Linux"
-        and distribution == "Ubuntu"
-        and version in {"22.04", "24.04"}
-        and machine in {"x86_64", "amd64"}
+        system == contract.system
+        and distribution == contract.distribution
+        and version in contract.versions
+        and machine in contract.architectures
     )
     checks.append(
         (
@@ -141,20 +165,20 @@ def validate(config: HostCheckConfig, probe: HostProbe) -> HostCheckReport:
             platform_ok,
             f"{distribution} {version} {machine}; "
             + (
-                "supported: Ubuntu 22.04 or 24.04 x86_64"
+                f"supported: {contract.distribution} {', '.join(contract.versions)} {', '.join(contract.architectures)}"
                 if platform_ok
-                else "requires Ubuntu 22.04 or 24.04 x86_64"
+                else f"requires {contract.distribution} {', '.join(contract.versions)} {', '.join(contract.architectures)}"
             ),
         )
     )
-    missing = [name for name in config.required_tools if not probe.tool_available(name)]
+    missing = [name for name in contract.required_tools if not probe.tool_available(name)]
     checks.append(
         (
             "Tools",
             not missing,
             "all required tools available"
             if not missing
-            else f"missing {', '.join(missing)}; Install the missing command-line tools.",
+            else f"missing {', '.join(missing)}; install the missing command-line tools.",
         )
     )
     docker_ok = probe.docker_ready()
@@ -171,46 +195,38 @@ def validate(config: HostCheckConfig, probe: HostProbe) -> HostCheckReport:
     checks.append(
         (
             "CPU",
-            cpus >= config.min_cpus,
-            f"{cpus} logical CPUs (minimum {config.min_cpus})"
-            if cpus >= config.min_cpus
-            else f"{cpus} logical CPUs; need at least {config.min_cpus} logical CPUs.",
+            cpus >= contract.min_cpus,
+            f"{cpus} logical CPUs (minimum {contract.min_cpus})"
+            if cpus >= contract.min_cpus
+            else f"{cpus} logical CPUs; need at least {contract.min_cpus} logical CPUs.",
         )
     )
     memory = probe.memory_bytes()
     checks.append(
         (
             "Memory",
-            memory >= config.min_memory_bytes,
-            f"{memory / GIB:.1f} GiB available (minimum {config.min_memory_bytes / GIB:.0f} GiB)"
-            if memory >= config.min_memory_bytes
-            else f"{memory / GIB:.1f} GiB available; need at least {config.min_memory_bytes / GIB:.0f} GiB.",
+            memory >= contract.min_memory_bytes,
+            f"{memory / GIB:.1f} GiB available (minimum {contract.min_memory_bytes / GIB:.0f} GiB)"
+            if memory >= contract.min_memory_bytes
+            else f"{memory / GIB:.1f} GiB available; need at least {contract.min_memory_bytes / GIB:.0f} GiB.",
         )
     )
-    storage_failures = []
-    if not config.storage_paths:
-        storage_failures.append(
-            "no storage locations configured; set runner-state, source, downloads, output, and logs paths"
-        )
-    for name, path in config.storage_paths.items():
-        error = probe.storage_ready(path)
-        try:
-            free = probe.free_bytes(path)
-        except OSError as exc:
-            free = 0
-            error = error or f"cannot inspect free space: {exc}"
-        if free < config.min_disk_bytes:
-            capacity_error = f"only {free / GIB:.1f} GiB free; need at least {config.min_disk_bytes / GIB:.0f} GiB"
-            error = f"{error}; {capacity_error}" if error else capacity_error
-        if error:
-            storage_failures.append(f"{name} ({path}): {error}")
+    error = probe.storage_ready(config.storage_path)
+    try:
+        free = probe.free_bytes(config.storage_path)
+    except OSError as exc:
+        free = 0
+        error = error or f"cannot inspect free space: {exc}"
+    if free < contract.min_disk_bytes:
+        capacity_error = f"only {free / GIB:.1f} GiB free; need at least {contract.min_disk_bytes / GIB:.0f} GiB"
+        error = f"{error}; {capacity_error}" if error else capacity_error
     checks.append(
         (
             "Storage",
-            not storage_failures,
-            "all configured locations are ready"
-            if not storage_failures
-            else "; ".join(storage_failures),
+            error is None,
+            "configured storage location is ready"
+            if error is None
+            else f"{config.storage_path}: {error}",
         )
     )
     return HostCheckReport(tuple(checks))

@@ -1,0 +1,23 @@
+platform:
+  system: Linux
+  distribution: Ubuntu
+  versions:
+    - "22.04"
+    - "24.04"
+  architectures:
+    - x86_64
+    - amd64
+
+resources:
+  min_cpus: 16
+  min_memory_gib: 32
+  min_disk_gib: 500
+
+required_tools:
+  - docker
+  - git
+  - curl
+  - python3
+  - make
+  - tar
+  - gzip

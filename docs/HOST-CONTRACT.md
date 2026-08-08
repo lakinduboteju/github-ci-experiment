@@ -4,46 +4,37 @@ The experiment supports one execution model: an Ubuntu 22.04 or 24.04 LTS
 host on x86_64 with Docker Engine. Host validation runs before any AOSP
 checkout or build and does not require an AOSP tree.
 
+The validation truths live in [`src/hostcheck/host-contract.yaml`](../src/hostcheck/host-contract.yaml),
+so the supported platform, resource floors, and required tools are easy to
+review and update together.
+
 ## Minimum requirements
 
 - 16 logical CPUs
 - 32 GiB RAM
-- 500 GiB free space at every configured storage location
+- 500 GiB free space at the configured storage root
 - Docker with a reachable daemon
 - `docker`, `git`, `curl`, `python3`, `make`, `tar`, and `gzip`
-- Permission to create, write, and traverse the configured directories
+- Permission to create, write, and traverse the storage directory
 
 These are lower bounds for the learning experiment, not performance targets.
 
 ## Running the diagnostic
 
-Install the project environment with `uv`, then run:
+Install the project environment with `uv`, optionally copy `.env.example` to
+`.env` and edit the storage root, then run:
 
 ```sh
+cp .env.example .env
 uv run host-check
 ```
+
+Without `.env`, the default storage root is `/tmp/github-ci-experiment`.
+The diagnostic creates and tests that one directory; it does not require an
+AOSP checkout, runner state, or separate source/cache/output/log directories.
+The eventual runner container can mount the same root and organize its own
+workspaces inside it.
 
 The command prints one compact result per check and exits `0` when the host is
 ready, `1` when host requirements fail, or `2` when its configuration is
 invalid.
-
-Storage defaults to `~/.github-ci-experiment/{runner-state,aosp-source,downloads,output,logs}`.
-Override the root or individual locations with these variables:
-
-```sh
-HOSTCHECK_DATA_DIR=/srv/aosp-ci uv run host-check
-HOSTCHECK_AOSP_SOURCE=/mnt/aosp/source uv run host-check
-```
-
-Thresholds can be raised explicitly for a future baseline; they cannot be lowered below the supported minimum:
-
-```sh
-HOSTCHECK_MIN_CPUS=24 \
-HOSTCHECK_MIN_MEMORY_GIB=64 \
-HOSTCHECK_MIN_DISK_GIB=750 \
-uv run host-check
-```
-
-The validator reports all failing categories together and includes a corrective
-action for missing tools, Docker access, insufficient resources, and storage
-permission/capacity failures.

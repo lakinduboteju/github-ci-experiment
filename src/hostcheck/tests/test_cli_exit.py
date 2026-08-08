@@ -3,10 +3,14 @@ from hostcheck.validation import HostCheckReport
 
 
 def test_main_returns_configuration_error_code(monkeypatch, capsys):
-    monkeypatch.setenv("HOSTCHECK_MIN_CPUS", "invalid")
+    monkeypatch.setattr(
+        cli.HostCheckConfig,
+        "from_environment",
+        classmethod(lambda cls: (_ for _ in ()).throw(ValueError("bad config"))),
+    )
 
     assert cli.main() == 2
-    assert "HOSTCHECK_MIN_CPUS must be a positive integer" in capsys.readouterr().err
+    assert "bad config" in capsys.readouterr().err
 
 
 def test_main_returns_host_failure_code(monkeypatch, capsys):

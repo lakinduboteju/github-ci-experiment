@@ -1,9 +1,9 @@
 [project]
-name = "github-ci-hostcheck"
+name = "github-ci-experiment"
 version = "0.1.0"
 description = "Validate the Linux/Docker host contract for the GitHub CI experiment."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["PyYAML>=6.0", "python-dotenv>=1.0"]
 
 
 [build-system]
@@ -17,7 +17,7 @@ host-check = "hostcheck.cli:main"
 test = ["pytest>=8.0"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["src/hostcheck/tests"]
 addopts = "-q"
 
 [tool.uv]
