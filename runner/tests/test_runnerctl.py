@@ -12,13 +12,17 @@ from runner.runnerctl import (
 
 
 class FakeDocker:
-    def __init__(self, returncode=0):
+    def __init__(self, returncode=0, container_exists=False):
         self.calls = []
         self.returncode = returncode
+        self.container_exists = container_exists
 
     def run(self, args, *, check=True):
         self.calls.append((args, check))
-        return type("Result", (), {"returncode": self.returncode, "stdout": "running\n"})()
+        returncode = self.returncode
+        if args[:1] == ["inspect"]:
+            returncode = 0 if self.container_exists else 1
+        return type("Result", (), {"returncode": returncode, "stdout": "running\n"})()
 
 
 def credential_file(tmp_path: Path, mode=0o600) -> Path:
@@ -72,12 +76,20 @@ def test_start_creates_persistent_directories_and_uses_env_file(tmp_path):
 
     assert execute(config, env_file, "start", docker) == 0
     assert all(path.is_dir() for path in config.paths.values())
-    args, check = docker.calls[0]
+    args, check = docker.calls[1]
     assert check is True
     assert "--env-file" not in args
     assert "/run/secrets/runner.env" in " ".join(args)
     assert "=secret" not in " ".join(args)
     assert str(env_file) in " ".join(args)
+
+
+def test_start_restarts_existing_container_without_recreating_mounts(tmp_path):
+    config = RunnerConfig(tmp_path / "root")
+    docker = FakeDocker(container_exists=True)
+
+    assert execute(config, tmp_path / "unused", "start", docker) == 0
+    assert [call[0][0] for call in docker.calls] == ["inspect", "start"]
 
 
 def test_restart_uses_persistent_state_without_credential_mount(tmp_path):

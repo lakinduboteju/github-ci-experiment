@@ -83,6 +83,14 @@ def execute(config: RunnerConfig, env_file: Path, command: str, docker: Docker) 
         return 0
     if command == "start":
         config.create_directories()
+        existing = docker.run(
+            ["inspect", "--format", "{{.State.Status}}", config.container],
+            check=False,
+        )
+        if existing.returncode == 0:
+            docker.run(["start", config.container])
+            print(f"Started {config.container}")
+            return 0
         first_start = not (config.paths["state"] / ".runner").exists()
         if first_start:
             ensure_env_file(env_file)
@@ -139,6 +147,10 @@ def main(argv: list[str] | None = None) -> int:
             args.command,
             Docker(),
         )
+    except subprocess.CalledProcessError as error:
+        detail = (error.stderr or "").strip()
+        print(f"runnerctl: Docker command failed{': ' + detail if detail else ''}", file=sys.stderr)
+        return 1
     except (OSError, ValueError) as error:
         print(f"runnerctl: {error}", file=sys.stderr)
         return 2
