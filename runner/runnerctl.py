@@ -12,6 +12,7 @@ from pathlib import Path
 DEFAULT_IMAGE = "github-ci-experiment/runner:2.328.0"
 DEFAULT_CONTAINER = "github-ci-experiment-runner"
 MOUNT_NAMES = ("state", "source", "cache", "output", "logs")
+DEFAULT_ENV_FILE = Path(__file__).with_name(".env")
 
 
 @dataclass(frozen=True)
@@ -127,9 +128,9 @@ def parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path(
             os.environ.get(
-                "RUNNER_ENV_FILE", "~/.config/github-ci-experiment/runner.env"
+                "RUNNER_ENV_FILE", str(DEFAULT_ENV_FILE)
             )
-        ).expanduser(),
+        ).expanduser()
     )
     result.add_argument("--image", default=DEFAULT_IMAGE)
     result.add_argument("--container", default=DEFAULT_CONTAINER)

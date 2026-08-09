@@ -14,16 +14,19 @@ approved host and keep the registration credential outside the checkout.
 2. In the repository's GitHub settings, create a temporary self-hosted runner
    registration token. Tokens expire; do not paste one into a shell command,
    workflow input, issue, log, or committed file.
-3. Create a root-owned-by-you credential file with mode `600`:
+3. Copy the example credential file to `runner/.env`, set mode `600`, and fill
+   it with a newly issued token:
 
    ```sh
-   install -m 600 /dev/null "$HOME/.config/github-ci-experiment/runner.env"
+   install -m 600 runner/.env.example runner/.env
    ```
 
-   Put `RUNNER_URL=https://github.com/OWNER/REPOSITORY` and
+   Set `RUNNER_URL=https://github.com/OWNER/REPOSITORY` and
    `RUNNER_TOKEN=...` in that file. Optional `RUNNER_NAME` and `RUNNER_LABELS`
-   values may be added. The lifecycle tool checks the file mode and required
-   names but never prints its contents.
+   values may be added. `runner/.env` is ignored by Git; the lifecycle tool
+   checks its mode and required names but never prints its contents. Use
+   `--env-file` or `RUNNER_ENV_FILE` only when intentionally storing the file
+   elsewhere.
 
 4. After `setup` creates the approved directories, grant the image's
    non-root UID access to them. This is the only host-side ownership change:

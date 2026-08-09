@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from runner.runnerctl import RunnerConfig, container_args, ensure_env_file, execute
+from runner.runnerctl import (
+    DEFAULT_ENV_FILE,
+    RunnerConfig,
+    container_args,
+    ensure_env_file,
+    execute,
+)
 
 
 class FakeDocker:
@@ -32,6 +38,11 @@ def test_credential_file_requires_private_mode_and_names(tmp_path):
     missing.chmod(0o600)
     with pytest.raises(ValueError, match="RUNNER_URL and RUNNER_TOKEN"):
         ensure_env_file(missing)
+
+
+def test_default_credential_file_is_module_local():
+    assert DEFAULT_ENV_FILE.name == ".env"
+    assert DEFAULT_ENV_FILE.parent.name == "runner"
 
 
 def test_container_args_mount_only_approved_directories(tmp_path):
