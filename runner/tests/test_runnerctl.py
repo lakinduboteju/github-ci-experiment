@@ -33,11 +33,10 @@ def test_credential_file_requires_private_mode_and_names(tmp_path):
     with pytest.raises(ValueError, match="must not be readable"):
         ensure_env_file(credential_file(tmp_path, 0o640))
 
-    missing = tmp_path / "missing.env"
-    missing.write_text("RUNNER_URL=https://github.com/example/repo\n")
-    missing.chmod(0o600)
-    with pytest.raises(ValueError, match="RUNNER_URL and RUNNER_TOKEN"):
-        ensure_env_file(missing)
+    unreadable_to_host = tmp_path / "unreadable.env"
+    unreadable_to_host.write_text("RUNNER_URL=private\nRUNNER_TOKEN=private\n")
+    unreadable_to_host.chmod(0o600)
+    ensure_env_file(unreadable_to_host)
 
 
 def test_default_credential_file_is_module_local():

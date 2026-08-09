@@ -73,13 +73,6 @@ def ensure_env_file(path: Path) -> None:
         raise ValueError(f"credential env file does not exist: {path}")
     if path.stat().st_mode & 0o077:
         raise ValueError(f"credential env file must not be readable by group or others: {path}")
-    names = {
-        line.split("=", 1)[0].strip()
-        for line in path.read_text().splitlines()
-        if line and not line.startswith("#") and "=" in line
-    }
-    if not {"RUNNER_URL", "RUNNER_TOKEN"} <= names:
-        raise ValueError("credential env file must define RUNNER_URL and RUNNER_TOKEN")
 
 
 def execute(config: RunnerConfig, env_file: Path, command: str, docker: Docker) -> int:

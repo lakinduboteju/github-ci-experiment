@@ -23,8 +23,9 @@ approved host and keep the registration credential outside the checkout.
 
    Set `RUNNER_URL=https://github.com/OWNER/REPOSITORY` and
    `RUNNER_TOKEN=...` in that file. Optional `RUNNER_NAME` and `RUNNER_LABELS`
-   values may be added. `runner/.env` is ignored by Git; the lifecycle tool
-   checks its mode and required names but never prints its contents. Use
+   values may be added. `runner/.env` is ignored by Git; `runnerctl` checks
+   only its mode and existence, while the container validates the required
+   names without printing their contents. Use
    `--env-file` or `RUNNER_ENV_FILE` only when intentionally storing the file
    elsewhere.
 
