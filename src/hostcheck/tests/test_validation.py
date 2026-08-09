@@ -42,9 +42,7 @@ def contract(**overrides):
 
 
 def test_healthy_host_produces_successful_compact_report(tmp_path: Path):
-    report = validate(
-        HostCheckConfig(tmp_path / "storage", contract()), HealthyProbe()
-    )
+    report = validate(HostCheckConfig(tmp_path / "storage", contract()), HealthyProbe())
 
     assert report.ok
     assert "Host contract: PASS" in report.summary()
@@ -75,14 +73,14 @@ class BrokenProbe(HealthyProbe):
 
 
 def test_failed_host_aggregates_actionable_failures(tmp_path: Path):
-    report = validate(
-        HostCheckConfig(tmp_path / "storage", contract()), BrokenProbe()
-    )
+    report = validate(HostCheckConfig(tmp_path / "storage", contract()), BrokenProbe())
 
     assert not report.ok
     assert any("requires Ubuntu" in failure for failure in report.failures)
     assert any("git" in failure and "install" in failure for failure in report.failures)
-    assert any("Docker" in failure and "daemon" in failure for failure in report.failures)
+    assert any(
+        "Docker" in failure and "daemon" in failure for failure in report.failures
+    )
     assert any("16 logical CPUs" in failure for failure in report.failures)
     assert any("32 GiB" in failure for failure in report.failures)
     assert any("500 GiB" in failure for failure in report.failures)

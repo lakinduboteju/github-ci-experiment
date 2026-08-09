@@ -67,7 +67,7 @@ class HostCheckConfig:
         load_dotenv(override=False)
         return cls(
             storage_path=Path(
-                os.environ.get("HOSTCHECK_STORAGE_PATH", str(DEFAULT_STORAGE_PATH))
+                os.environ.get("HOST_STORAGE_PATH", str(DEFAULT_STORAGE_PATH))
             ).expanduser(),
             contract=contract or HostContract.load(),
         )
@@ -115,7 +115,11 @@ class SystemHostProbe:
     def docker_ready(self) -> bool:
         try:
             result = subprocess.run(
-                ["docker", "info"], capture_output=True, text=True, timeout=15, check=False
+                ["docker", "info"],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
             )
         except (OSError, subprocess.TimeoutExpired):
             return False
@@ -171,7 +175,9 @@ def validate(config: HostCheckConfig, probe: HostProbe) -> HostCheckReport:
             ),
         )
     )
-    missing = [name for name in contract.required_tools if not probe.tool_available(name)]
+    missing = [
+        name for name in contract.required_tools if not probe.tool_available(name)
+    ]
     checks.append(
         (
             "Tools",

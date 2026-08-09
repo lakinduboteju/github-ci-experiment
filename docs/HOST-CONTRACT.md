@@ -32,8 +32,9 @@ uv run host-check
 Without `.env`, the default storage root is `/tmp/github-ci-experiment`.
 The diagnostic creates and tests that one directory; it does not require an
 AOSP checkout, runner state, or separate source/cache/output/log directories.
-The eventual runner container can mount the same root and organize its own
-workspaces inside it.
+The self-hosted runner runs in Docker, and this host path is the host-side
+mount for the runner workspace. The runner can organize its workspaces inside
+that mounted root.
 
 The command prints one compact result per check and exits `0` when the host is
 ready, `1` when host requirements fail, or `2` when its configuration is
