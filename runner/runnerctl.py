@@ -57,7 +57,7 @@ def container_args(config: RunnerConfig, credential_file: Path | None) -> list[s
             f"type=bind,src={credential_file},dst=/run/secrets/runner.env,readonly",
         ])
     for name, destination in (
-        ("state", "/runner"),
+        ("state", "/runner-state"),
         ("source", "/workspace/source"),
         ("cache", "/workspace/cache"),
         ("output", "/workspace/output"),

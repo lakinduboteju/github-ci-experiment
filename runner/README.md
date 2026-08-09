@@ -76,7 +76,7 @@ directories are mounted:
 
 | Host directory | Container path | Purpose |
 | --- | --- | --- |
-| `state` | `/runner` | runner registration and work directory |
+| `state` | `/runner-state` | runner registration and work directory |
 | `source` | `/workspace/source` | checked-out source |
 | `cache` | `/workspace/cache` | reusable downloads/caches |
 | `output` | `/workspace/output` | build output |

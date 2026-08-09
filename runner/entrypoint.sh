@@ -15,10 +15,10 @@ if [[ ! -f .runner ]]; then
   done < "$credential_file"
   : "${RUNNER_URL:?RUNNER_URL is required for first-run registration}"
   : "${RUNNER_TOKEN:?RUNNER_TOKEN is required for first-run registration}"
-  ./config.sh --unattended --replace --url "$RUNNER_URL" --token "$RUNNER_TOKEN" \
+  /opt/actions-runner/config.sh --unattended --replace --url "$RUNNER_URL" --token "$RUNNER_TOKEN" \
     --name "${RUNNER_NAME:-persistent-docker-runner}" \
     --labels "${RUNNER_LABELS:-self-hosted,linux,x64,docker}" --work "_work"
   unset RUNNER_TOKEN RUNNER_URL RUNNER_NAME RUNNER_LABELS
 fi
 
-exec ./run.sh
+exec /opt/actions-runner/run.sh

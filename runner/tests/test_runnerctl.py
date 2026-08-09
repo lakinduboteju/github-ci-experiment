@@ -61,7 +61,7 @@ def test_container_args_mount_only_approved_directories(tmp_path):
         if value == "--mount" and ",dst=/run/secrets/" not in args[index + 1]
     ]
     assert {mount.split(",dst=")[1] for mount in mounts} == {
-        "/runner",
+        "/runner-state",
         "/workspace/source",
         "/workspace/cache",
         "/workspace/output",
