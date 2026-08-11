@@ -18,7 +18,7 @@ runnerctl = "runner.runnerctl:main"
 test = ["pytest>=8.0"]
 
 [tool.pytest.ini_options]
-testpaths = ["src/hostcheck/tests", "runner/tests"]
+testpaths = ["src/hostcheck/tests", "runner/tests", "scripts/tests"]
 addopts = "-q"
 
 [tool.uv]
