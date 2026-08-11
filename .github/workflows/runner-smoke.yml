@@ -1,0 +1,17 @@
+name: Runner smoke test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  runner-smoke:
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify persistent runner boundary
+        shell: bash
+        run: bash runner/smoke.sh
