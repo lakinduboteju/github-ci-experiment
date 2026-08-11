@@ -1,0 +1,55 @@
+name: AOSP control path
+
+on:
+  workflow_dispatch:
+    inputs:
+      android_version:
+        description: Android branch or release tag to validate
+        required: true
+        default: android-14.0.0_r1
+        type: choice
+        options:
+          - android-14.0.0_r1
+      build_target:
+        description: Device/build target to validate
+        required: true
+        default: aosp_cf_x86_64_phone-userdebug
+        type: choice
+        options:
+          - aosp_cf_x86_64_phone-userdebug
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aosp-control-path
+  cancel-in-progress: false
+
+jobs:
+  validate-inputs:
+    name: Validate dispatch inputs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Reject unsupported inputs before self-hosted work
+        env:
+          ANDROID_VERSION: ${{ inputs.android_version }}
+          ANDROID_TARGET: ${{ inputs.build_target }}
+        run: bash scripts/control-path.sh validate
+
+  control-path:
+    name: Prove self-hosted control path
+    needs: validate-inputs
+    runs-on: [self-hosted, linux, x64, docker]
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Run diagnostics and control-path script
+        env:
+          ANDROID_VERSION: ${{ inputs.android_version }}
+          ANDROID_TARGET: ${{ inputs.build_target }}
+          REQUIRE_RUNNER_MOUNTS: "true"
+        run: bash scripts/control-path.sh run
