@@ -25,9 +25,7 @@ approved host and keep the registration credential outside the checkout.
    `RUNNER_TOKEN=...` in that file. Optional `RUNNER_NAME` and `RUNNER_LABELS`
    values may be added. `runner/.env` is ignored by Git; `runnerctl` checks
    only its mode and existence, while the container validates the required
-   names without printing their contents. Use
-   `--env-file` or `RUNNER_ENV_FILE` only when intentionally storing the file
-   elsewhere.
+   names without printing their contents.
 
 4. After `setup` creates the approved directories, grant the image's
    non-root UID access to them. This is the only host-side ownership change:

@@ -14,12 +14,4 @@ jobs:
         uses: actions/checkout@v4
       - name: Verify persistent runner boundary
         shell: bash
-        run: |
-          set -Eeuo pipefail
-          test "$(id -u)" != 0
-          test -d /workspace/source
-          test -d /workspace/cache
-          test -d /workspace/output
-          test -d /workspace/logs
-          test ! -e /var/run/docker.sock
-          printf 'runner smoke test passed as uid=%s\n' "$(id -u)"
+        run: bash runner/smoke.sh

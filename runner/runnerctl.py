@@ -124,15 +124,6 @@ def parser() -> argparse.ArgumentParser:
             os.environ.get("RUNNER_ROOT", "/tmp/github-ci-experiment/runner")
         ),
     )
-    result.add_argument(
-        "--env-file",
-        type=Path,
-        default=Path(
-            os.environ.get(
-                "RUNNER_ENV_FILE", str(DEFAULT_ENV_FILE)
-            )
-        ).expanduser()
-    )
     result.add_argument("--image", default=DEFAULT_IMAGE)
     result.add_argument("--container", default=DEFAULT_CONTAINER)
     return result
@@ -143,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return execute(
             RunnerConfig(args.root, args.image, args.container),
-            args.env_file,
+            DEFAULT_ENV_FILE,
             args.command,
             Docker(),
         )
